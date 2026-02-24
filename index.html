@@ -1,0 +1,1034 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Overwatch 5-Round Draft Ban</title>
+<link href="https://fonts.googleapis.com/css2?family=Teko:wght@400;500;600;700&family=DM+Sans:wght@400;500;600;700&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+
+<style>
+:root {
+    --bg-deep: #0b1018;
+    --bg-panel: #101820;
+    --bg-surface: #162030;
+    --bg-card: #1a2636;
+    --bg-card-hover: #223040;
+
+    --accent: #f07020;
+    --accent-bright: #ff9044;
+    --accent-muted: #904010;
+
+    --team1: #5b9cf6;
+    --team1-soft: rgba(91,156,246,0.12);
+    --team1-border: rgba(91,156,246,0.35);
+    --team2: #f06060;
+    --team2-soft: rgba(240,96,96,0.12);
+    --team2-border: rgba(240,96,96,0.35);
+
+    --ban: #d03030;
+    --ban-soft: rgba(208,48,48,0.15);
+    --ban-border: rgba(208,48,48,0.4);
+    --protect: #e0b840;
+    --protect-soft: rgba(224,184,64,0.12);
+    --protect-border: rgba(224,184,64,0.4);
+
+    --tank: #e0b840;
+    --tank-soft: rgba(224,184,64,0.1);
+    --dps: #e06050;
+    --dps-soft: rgba(224,96,80,0.1);
+    --support: #50c878;
+    --support-soft: rgba(80,200,120,0.1);
+
+    --text-primary: #eaf0f6;
+    --text-secondary: #9aacbe;
+    --text-tertiary: #607080;
+    --text-ghost: #3a4a58;
+
+    --border: rgba(255,255,255,0.07);
+    --border-strong: rgba(255,255,255,0.14);
+
+    --radius: 8px;
+    --radius-sm: 5px;
+}
+
+* { margin: 0; padding: 0; box-sizing: border-box; }
+html { font-size: 16px; }
+
+body {
+    font-family: 'DM Sans', sans-serif;
+    background: var(--bg-deep);
+    color: var(--text-primary);
+    min-height: 100vh;
+    overflow-x: hidden;
+    -webkit-font-smoothing: antialiased;
+}
+
+.hidden { display: none !important; }
+
+/* ═══ HEADER ═══ */
+.header {
+    background: var(--bg-panel);
+    border-bottom: 3px solid var(--accent);
+    padding: 22px 24px 18px;
+    text-align: center;
+    position: relative;
+}
+.header::after {
+    content: '';
+    position: absolute;
+    bottom: 0; left: 0; right: 0;
+    height: 40px;
+    background: linear-gradient(to top, rgba(240,112,32,0.04), transparent);
+    pointer-events: none;
+}
+.header h1 {
+    font-family: 'Teko', sans-serif;
+    font-weight: 700;
+    font-size: clamp(2rem, 5vw, 3rem);
+    text-transform: uppercase;
+    letter-spacing: 3px;
+    line-height: 1;
+    color: #fff;
+}
+.header h1 span { color: var(--accent-bright); }
+.header .tagline {
+    font-size: 0.8rem;
+    font-weight: 500;
+    color: var(--text-tertiary);
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    margin-top: 4px;
+}
+
+/* ═══ MODE BAR ═══ */
+.mode-bar {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 20px;
+    padding: 12px 24px;
+    background: var(--bg-panel);
+    border-bottom: 1px solid var(--border);
+    flex-wrap: wrap;
+}
+.mode-bar label {
+    font-size: 0.85rem;
+    font-weight: 500;
+    color: var(--text-secondary);
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    cursor: pointer;
+    transition: color 0.2s;
+}
+.mode-bar label:hover { color: var(--text-primary); }
+.mode-bar input[type="checkbox"] {
+    accent-color: var(--accent);
+    width: 16px; height: 16px;
+}
+.mode-sep {
+    width: 1px; height: 22px;
+    background: var(--border-strong);
+}
+.timer-input {
+    font-family: 'DM Mono', monospace;
+    font-weight: 500;
+    background: var(--bg-surface);
+    border: 1px solid var(--border-strong);
+    color: var(--accent-bright);
+    border-radius: var(--radius-sm);
+    padding: 4px 8px;
+    width: 52px;
+    text-align: center;
+    font-size: 0.9rem;
+}
+.timer-input:focus { outline: 2px solid var(--accent); outline-offset: 1px; }
+.timer-label {
+    font-size: 0.75rem;
+    font-weight: 500;
+    color: var(--text-tertiary);
+    margin-left: -4px;
+}
+
+/* ═══ TURN BANNER ═══ */
+.turn-banner {
+    position: relative;
+    text-align: center;
+    padding: 18px 24px;
+    background: var(--bg-panel);
+    border-bottom: 3px solid var(--border);
+    transition: all 0.3s;
+    overflow: hidden;
+}
+.turn-banner::before {
+    content: '';
+    position: absolute; inset: 0;
+    opacity: 0;
+    transition: opacity 0.3s;
+    pointer-events: none;
+}
+.turn-banner.team1-turn { border-bottom-color: var(--team1); }
+.turn-banner.team1-turn::before { background: linear-gradient(90deg, transparent 10%, var(--team1-soft) 50%, transparent 90%); opacity: 1; }
+.turn-banner.team2-turn { border-bottom-color: var(--team2); }
+.turn-banner.team2-turn::before { background: linear-gradient(90deg, transparent 10%, var(--team2-soft) 50%, transparent 90%); opacity: 1; }
+.turn-banner.protect-phase { border-bottom-color: var(--protect); }
+.turn-banner.protect-phase::before { background: linear-gradient(90deg, transparent 10%, var(--protect-soft) 50%, transparent 90%); opacity: 1; }
+.turn-banner.complete { border-bottom-color: var(--accent); }
+.turn-banner.complete::before { background: linear-gradient(90deg, transparent 10%, rgba(240,112,32,0.08) 50%, transparent 90%); opacity: 1; }
+
+.turn-text {
+    position: relative; z-index: 1;
+    font-family: 'Teko', sans-serif;
+    font-weight: 600;
+    font-size: clamp(1.3rem, 3vw, 1.7rem);
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    line-height: 1.2;
+}
+.turn-text .round-num { color: var(--accent-bright); }
+.turn-text .team1-c { color: var(--team1); }
+.turn-text .team2-c { color: var(--team2); }
+.turn-text .protect-c { color: var(--protect); }
+
+/* ═══ TIMER ═══ */
+.timer-display {
+    font-family: 'DM Mono', monospace;
+    font-weight: 500;
+    font-size: 2rem;
+    text-align: center;
+    padding: 6px;
+    letter-spacing: 3px;
+    color: var(--text-primary);
+    transition: color 0.3s;
+}
+.timer-display.warning {
+    color: var(--ban);
+    animation: timerPulse 0.6s ease-in-out infinite;
+}
+@keyframes timerPulse { 0%,100% { opacity: 1; } 50% { opacity: 0.4; } }
+.timer-display.inactive {
+    color: var(--text-ghost);
+    font-size: 0.9rem;
+    padding: 10px;
+    letter-spacing: 1px;
+}
+
+/* ═══ ROUND TRACKER ═══ */
+.round-tracker {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 8px;
+    padding: 12px 24px;
+    background: var(--bg-deep);
+}
+.round-pip {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 48px; height: 28px;
+    border-radius: var(--radius-sm);
+    background: rgba(255,255,255,0.03);
+    border: 1px solid var(--border);
+    font-family: 'DM Mono', monospace;
+    font-size: 0.75rem;
+    font-weight: 500;
+    color: var(--text-ghost);
+    transition: all 0.3s;
+}
+.round-pip.done {
+    background: rgba(240,112,32,0.12);
+    border-color: var(--accent-muted);
+    color: var(--accent);
+}
+.round-pip.current {
+    background: rgba(240,112,32,0.18);
+    border-color: var(--accent);
+    color: var(--accent-bright);
+    box-shadow: 0 0 14px rgba(240,112,32,0.25);
+    animation: pipGlow 2s ease-in-out infinite;
+}
+@keyframes pipGlow {
+    0%,100% { box-shadow: 0 0 14px rgba(240,112,32,0.25); }
+    50% { box-shadow: 0 0 22px rgba(240,112,32,0.4); }
+}
+.round-pip.protect-pip {
+    background: var(--protect-soft);
+    border-color: var(--protect-border);
+    color: var(--protect);
+}
+
+/* ═══ TEAMS ═══ */
+.teams-container {
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+    gap: 0;
+    padding: 20px clamp(12px, 3vw, 32px);
+    max-width: 1000px;
+    margin: 0 auto;
+    align-items: start;
+}
+.team-box {
+    background: var(--bg-panel);
+    border-radius: var(--radius);
+    padding: 16px;
+    border: 1px solid var(--border);
+    transition: all 0.3s;
+}
+.team-box.active.team1 { border-color: var(--team1-border); box-shadow: 0 0 24px rgba(91,156,246,0.06); }
+.team-box.active.team2 { border-color: var(--team2-border); box-shadow: 0 0 24px rgba(240,96,96,0.06); }
+.team-box.active.protect-active { border-color: var(--protect-border); box-shadow: 0 0 24px rgba(224,184,64,0.06); }
+
+.team-name-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 12px;
+    padding-bottom: 10px;
+    border-bottom: 2px solid var(--border);
+}
+.team1 .team-name-row { border-bottom-color: rgba(91,156,246,0.3); }
+.team2 .team-name-row { border-bottom-color: rgba(240,96,96,0.3); }
+
+.team-name {
+    font-family: 'Teko', sans-serif;
+    font-weight: 600;
+    font-size: 1.3rem;
+    text-transform: uppercase;
+    letter-spacing: 2px;
+    background: none; border: none;
+    color: inherit; outline: none;
+    cursor: text;
+    padding: 2px 6px;
+    border-radius: var(--radius-sm);
+    transition: background 0.2s;
+    width: 100%; min-width: 0;
+    line-height: 1.2;
+}
+.team1 .team-name { color: var(--team1); }
+.team2 .team-name { color: var(--team2); }
+.team-name:hover { background: rgba(255,255,255,0.04); }
+.team-name:focus { background: rgba(255,255,255,0.07); }
+.team-name::placeholder { color: var(--text-ghost); }
+.edit-hint { font-size: 0.75rem; color: var(--text-ghost); flex-shrink: 0; }
+
+.action-list {
+    list-style: none;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    min-height: 80px;
+}
+.action-list .empty-msg {
+    color: var(--text-ghost);
+    font-size: 0.85rem;
+    padding: 8px 0;
+}
+.action-entry {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 8px 12px;
+    border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
+    font-weight: 600;
+    font-size: 0.95rem;
+    animation: entrySlide 0.25s ease-out;
+    border-left: 3px solid;
+}
+.action-entry.is-ban {
+    background: var(--ban-soft);
+    border-left-color: var(--ban);
+}
+.action-entry.is-protect {
+    background: var(--protect-soft);
+    border-left-color: var(--protect);
+    color: var(--protect);
+}
+.action-entry .entry-tag {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.7rem;
+    font-weight: 500;
+    background: rgba(255,255,255,0.06);
+    padding: 2px 8px;
+    border-radius: 3px;
+    color: var(--text-secondary);
+    text-transform: uppercase;
+    flex-shrink: 0;
+}
+.action-entry.is-protect .entry-tag {
+    color: var(--protect);
+    background: rgba(224,184,64,0.1);
+}
+@keyframes entrySlide {
+    from { opacity: 0; transform: translateX(-6px); }
+    to { opacity: 1; transform: translateX(0); }
+}
+
+.vs-divider {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0 16px;
+    font-family: 'Teko', sans-serif;
+    font-weight: 700;
+    font-size: 1.4rem;
+    color: var(--text-ghost);
+    letter-spacing: 3px;
+}
+
+/* ═══ SEARCH ═══ */
+.search-bar {
+    max-width: 1140px;
+    margin: 0 auto;
+    padding: 16px clamp(12px, 3vw, 32px) 0;
+}
+.search-wrap { position: relative; }
+.search-wrap::before {
+    content: '⌕';
+    position: absolute;
+    left: 14px; top: 50%;
+    transform: translateY(-50%);
+    color: var(--text-tertiary);
+    font-size: 1.1rem;
+    pointer-events: none;
+}
+.search-input {
+    width: 100%;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 0.95rem;
+    font-weight: 500;
+    padding: 12px 16px 12px 40px;
+    background: var(--bg-panel);
+    border: 1px solid var(--border-strong);
+    border-radius: var(--radius);
+    color: var(--text-primary);
+    outline: none;
+    transition: border-color 0.2s;
+}
+.search-input:focus { border-color: var(--accent); }
+.search-input::placeholder { color: var(--text-tertiary); }
+
+/* ═══ ROSTER ═══ */
+.roster {
+    max-width: 1140px;
+    margin: 0 auto;
+    padding: 20px clamp(12px, 3vw, 32px) 16px;
+}
+.role-section { margin-bottom: 28px; }
+.role-header {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 12px;
+    padding-bottom: 8px;
+    border-bottom: 1px solid var(--border);
+}
+.role-badge {
+    font-family: 'Teko', sans-serif;
+    font-weight: 600;
+    font-size: 0.85rem;
+    letter-spacing: 1px;
+    padding: 2px 10px;
+    border-radius: var(--radius-sm);
+    text-transform: uppercase;
+    line-height: 1.4;
+}
+.role-badge.tank { background: var(--tank-soft); color: var(--tank); border: 1px solid rgba(224,184,64,0.2); }
+.role-badge.dps { background: var(--dps-soft); color: var(--dps); border: 1px solid rgba(224,96,80,0.2); }
+.role-badge.support { background: var(--support-soft); color: var(--support); border: 1px solid rgba(80,200,120,0.2); }
+
+.role-header h2 {
+    font-family: 'Teko', sans-serif;
+    font-weight: 600;
+    font-size: 1.2rem;
+    text-transform: uppercase;
+    letter-spacing: 2px;
+    color: var(--text-primary);
+    line-height: 1;
+}
+.role-header .count {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.8rem;
+    font-weight: 500;
+    color: var(--text-tertiary);
+    margin-left: auto;
+}
+
+/* ═══ HERO CARDS ═══ */
+.heroes-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+    gap: 8px;
+}
+.hero {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    padding: 10px 12px;
+    border-radius: var(--radius);
+    cursor: pointer;
+    font-weight: 600;
+    font-size: 0.9rem;
+    transition: all 0.12s ease;
+    user-select: none;
+    -webkit-user-select: none;
+}
+.hero .avatar {
+    width: 28px; height: 28px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: 'Teko', sans-serif;
+    font-weight: 600;
+    font-size: 0.7rem;
+    flex-shrink: 0;
+    transition: all 0.12s;
+}
+.hero.tank-hero .avatar { background: var(--tank-soft); color: var(--tank); border: 1px solid rgba(224,184,64,0.25); }
+.hero.dps-hero .avatar { background: var(--dps-soft); color: var(--dps); border: 1px solid rgba(224,96,80,0.25); }
+.hero.support-hero .avatar { background: var(--support-soft); color: var(--support); border: 1px solid rgba(80,200,120,0.25); }
+
+.hero:hover:not(.banned):not(.protected) { transform: translateY(-2px); }
+.hero.tank-hero:hover:not(.banned):not(.protected) {
+    background: rgba(224,184,64,0.08);
+    border-color: rgba(224,184,64,0.3);
+    box-shadow: 0 4px 16px rgba(224,184,64,0.08);
+}
+.hero.dps-hero:hover:not(.banned):not(.protected) {
+    background: rgba(224,96,80,0.08);
+    border-color: rgba(224,96,80,0.3);
+    box-shadow: 0 4px 16px rgba(224,96,80,0.08);
+}
+.hero.support-hero:hover:not(.banned):not(.protected) {
+    background: rgba(80,200,120,0.08);
+    border-color: rgba(80,200,120,0.3);
+    box-shadow: 0 4px 16px rgba(80,200,120,0.08);
+}
+.hero:active:not(.banned):not(.protected) { transform: translateY(0); }
+
+.hero.banned {
+    background: var(--ban-soft) !important;
+    border-color: var(--ban-border);
+    color: var(--text-tertiary);
+    text-decoration: line-through;
+    cursor: not-allowed;
+    opacity: 0.5;
+}
+.hero.banned .avatar { opacity: 0.3; }
+.hero.banned::after {
+    content: '✕';
+    position: absolute;
+    top: 4px; right: 7px;
+    font-size: 0.65rem;
+    color: var(--ban);
+    text-decoration: none;
+    font-weight: 400;
+}
+.hero.protected {
+    background: var(--protect-soft) !important;
+    border-color: var(--protect-border);
+    cursor: not-allowed;
+}
+.hero.protected::after {
+    content: '🛡';
+    position: absolute;
+    top: 4px; right: 5px;
+    font-size: 0.65rem;
+    text-decoration: none;
+}
+.hero.protected .avatar { border-color: var(--protect); }
+
+.hero.flash-ban { animation: flashBan 0.3s ease-out; }
+@keyframes flashBan {
+    0% { background: rgba(208,48,48,0.4); transform: scale(1.03); }
+    100% { background: var(--ban-soft); transform: scale(1); }
+}
+.hero.flash-protect { animation: flashProtect 0.3s ease-out; }
+@keyframes flashProtect {
+    0% { background: rgba(224,184,64,0.35); transform: scale(1.03); }
+    100% { background: var(--protect-soft); transform: scale(1); }
+}
+.hero.search-hidden { display: none; }
+
+/* ═══ GRAVEYARD ═══ */
+.graveyard {
+    max-width: 1140px;
+    margin: 0 auto;
+    padding: 0 clamp(12px, 3vw, 32px) 16px;
+}
+.graveyard-header {
+    font-family: 'Teko', sans-serif;
+    font-weight: 600;
+    font-size: 1rem;
+    text-transform: uppercase;
+    letter-spacing: 2px;
+    color: var(--text-tertiary);
+    margin-bottom: 10px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    transition: color 0.2s;
+}
+.graveyard-header:hover { color: var(--text-secondary); }
+.graveyard-header .arrow { transition: transform 0.2s; font-size: 0.6rem; }
+.graveyard-header .arrow.open { transform: rotate(90deg); }
+.graveyard-grid {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+.grave-chip {
+    font-size: 0.85rem;
+    font-weight: 600;
+    padding: 6px 14px;
+    border-radius: 20px;
+    background: var(--ban-soft);
+    border: 1px solid var(--ban-border);
+    color: var(--text-secondary);
+    text-decoration: line-through;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+.grave-chip .grave-team {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.65rem;
+    font-weight: 500;
+    text-decoration: none;
+}
+.grave-chip .grave-team.t1 { color: var(--team1); }
+.grave-chip .grave-team.t2 { color: var(--team2); }
+
+/* ═══ CONTROLS ═══ */
+.controls {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 12px;
+    padding: 20px 24px;
+    flex-wrap: wrap;
+    max-width: 1140px;
+    margin: 0 auto;
+}
+.btn {
+    font-family: 'DM Sans', sans-serif;
+    font-weight: 600;
+    font-size: 0.85rem;
+    padding: 10px 22px;
+    border: none;
+    border-radius: var(--radius);
+    cursor: pointer;
+    transition: all 0.12s;
+    position: relative;
+    overflow: hidden;
+}
+.btn-primary {
+    background: var(--accent);
+    color: white;
+}
+.btn-primary:hover {
+    background: var(--accent-bright);
+    transform: translateY(-1px);
+    box-shadow: 0 4px 16px rgba(240,112,32,0.25);
+}
+.btn-ghost {
+    background: transparent;
+    color: var(--text-secondary);
+    border: 1px solid var(--border-strong);
+}
+.btn-ghost:hover { border-color: var(--text-tertiary); color: var(--text-primary); }
+.btn:disabled {
+    opacity: 0.25;
+    cursor: not-allowed;
+    transform: none !important;
+    box-shadow: none !important;
+}
+
+.footer {
+    text-align: center;
+    padding: 24px;
+    color: var(--text-ghost);
+    font-size: 0.8rem;
+    letter-spacing: 1px;
+    border-top: 1px solid var(--border);
+}
+
+.toast {
+    position: fixed;
+    bottom: 24px; left: 50%;
+    transform: translateX(-50%) translateY(80px);
+    background: #142814;
+    border: 1px solid #2a7a3a;
+    color: #6fd67a;
+    font-size: 0.9rem;
+    font-weight: 500;
+    padding: 12px 24px;
+    border-radius: var(--radius);
+    z-index: 10000;
+    opacity: 0;
+    transition: all 0.3s ease;
+    pointer-events: none;
+}
+.toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+@media (max-width: 640px) {
+    .teams-container { grid-template-columns: 1fr; gap: 12px; }
+    .vs-divider { padding: 4px 0; font-size: 1rem; }
+    .heroes-grid { grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); }
+    .action-list { min-height: auto; }
+    .mode-bar { gap: 12px; }
+    .mode-sep { display: none; }
+}
+</style>
+</head>
+
+<body>
+
+<div class="header">
+    <h1>Overwatch <span>Draft Ban</span></h1>
+    <div class="tagline">5-Round Hero Ban System</div>
+</div>
+
+<div class="mode-bar">
+    <label><input type="checkbox" id="chkProtect" onchange="toggleProtect()"> Protect Phase</label>
+    <div class="mode-sep"></div>
+    <label><input type="checkbox" id="chkTimer" onchange="toggleTimer()"> Ban Timer</label>
+    <label style="gap:4px">
+        <input type="number" class="timer-input" id="timerSeconds" value="30" min="5" max="120" step="5">
+        <span class="timer-label">sec</span>
+    </label>
+    <div class="mode-sep"></div>
+    <label><input type="checkbox" id="chkSound" checked> Sound FX</label>
+</div>
+
+<div class="turn-banner" id="turnBanner">
+    <div class="turn-text" id="turnDisplay"></div>
+</div>
+
+<div class="timer-display inactive" id="timerDisplay">Timer off</div>
+
+<div class="round-tracker" id="roundTracker"></div>
+
+<div class="teams-container">
+    <div class="team-box team1" id="team1Box">
+        <div class="team-name-row">
+            <input class="team-name" id="team1Name" value="TEAM 1" maxlength="16" spellcheck="false" placeholder="TEAM 1">
+            <span class="edit-hint">✎</span>
+        </div>
+        <div id="team1Protects"></div>
+        <ul class="action-list" id="team1Bans"></ul>
+    </div>
+    <div class="vs-divider">VS</div>
+    <div class="team-box team2" id="team2Box">
+        <div class="team-name-row">
+            <input class="team-name" id="team2Name" value="TEAM 2" maxlength="16" spellcheck="false" placeholder="TEAM 2">
+            <span class="edit-hint">✎</span>
+        </div>
+        <div id="team2Protects"></div>
+        <ul class="action-list" id="team2Bans"></ul>
+    </div>
+</div>
+
+<div class="search-bar">
+    <div class="search-wrap">
+        <input class="search-input" id="searchInput" type="text" placeholder="Search heroes..." oninput="filterHeroes()" autocomplete="off">
+    </div>
+</div>
+
+<div class="roster">
+    <div class="role-section">
+        <div class="role-header">
+            <span class="role-badge tank">Tank</span>
+            <h2>Tank</h2>
+            <span class="count" id="tankCount"></span>
+        </div>
+        <div class="heroes-grid" id="tankList"></div>
+    </div>
+    <div class="role-section">
+        <div class="role-header">
+            <span class="role-badge dps">DPS</span>
+            <h2>Damage</h2>
+            <span class="count" id="dpsCount"></span>
+        </div>
+        <div class="heroes-grid" id="dpsList"></div>
+    </div>
+    <div class="role-section">
+        <div class="role-header">
+            <span class="role-badge support">Supp</span>
+            <h2>Support</h2>
+            <span class="count" id="supportCount"></span>
+        </div>
+        <div class="heroes-grid" id="supportList"></div>
+    </div>
+</div>
+
+<div class="graveyard" id="graveyardSection">
+    <div class="graveyard-header" onclick="toggleGraveyard()">
+        <span class="arrow" id="graveArrow">▶</span>
+        Banned Heroes <span id="graveCount">(0)</span>
+    </div>
+    <div class="graveyard-grid hidden" id="graveyardGrid"></div>
+</div>
+
+<div class="controls">
+    <button class="btn btn-ghost" id="undoBtn" onclick="undoAction()" disabled>Undo</button>
+    <button class="btn btn-primary" onclick="resetDraft()">Reset Draft</button>
+    <button class="btn btn-ghost" id="exportBtn" onclick="exportDraft()" disabled>Copy Summary</button>
+</div>
+
+<div class="footer">Each team bans 1 hero per round · 5 rounds · 10 total bans</div>
+<div class="toast" id="toast"></div>
+
+<script>
+const tanks = ["D.Va","Doomfist","Hazard","Junker Queen","Mauga","Orisa","Ramattra","Reinhardt","Roadhog","Sigma","Winston","Wrecking Ball","Zarya"];
+const dps = ["Ashe","Bastion","Cassidy","Echo","Freja","Genji","Hanzo","Junkrat","Mei","Pharah","Reaper","Sojourn","Soldier: 76","Sombra","Symmetra","Torbjörn","Tracer","Venture","Widowmaker"];
+const supports = ["Ana","Baptiste","Brigitte","Illari","Juno","Kiriko","Lifeweaver","Lúcio","Mercy","Moira","Zenyatta"];
+
+function heroInitials(name) {
+    const clean = name.replace(/[:.]/g, '').trim();
+    const parts = clean.split(/[\s-]+/);
+    if (parts.length >= 2) return (parts[0][0] + parts[1][0]).toUpperCase();
+    return clean.substring(0, 2).toUpperCase();
+}
+
+const MAX_ROUNDS = 5;
+let phase = 'ban', round = 1, currentTeam = 1;
+let team1Bans = [], team2Bans = [], team1Protects = [], team2Protects = [];
+let history = [], timerInterval = null, timerRemaining = 0, graveyardOpen = false;
+
+// Audio
+let audioCtx = null;
+function getAudioCtx() { if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)(); return audioCtx; }
+function playSound(type) {
+    if (!document.getElementById('chkSound').checked) return;
+    try {
+        const ctx = getAudioCtx(), osc = ctx.createOscillator(), gain = ctx.createGain();
+        osc.connect(gain); gain.connect(ctx.destination);
+        if (type === 'ban') {
+            osc.type = 'sawtooth'; osc.frequency.setValueAtTime(220, ctx.currentTime);
+            osc.frequency.exponentialRampToValueAtTime(80, ctx.currentTime + 0.15);
+            gain.gain.setValueAtTime(0.12, ctx.currentTime);
+            gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.2);
+            osc.start(ctx.currentTime); osc.stop(ctx.currentTime + 0.2);
+        } else if (type === 'protect') {
+            osc.type = 'sine'; osc.frequency.setValueAtTime(523, ctx.currentTime);
+            osc.frequency.setValueAtTime(659, ctx.currentTime + 0.08);
+            osc.frequency.setValueAtTime(784, ctx.currentTime + 0.16);
+            gain.gain.setValueAtTime(0.1, ctx.currentTime);
+            gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.3);
+            osc.start(ctx.currentTime); osc.stop(ctx.currentTime + 0.3);
+        } else if (type === 'complete') {
+            osc.type = 'sine'; osc.frequency.setValueAtTime(440, ctx.currentTime);
+            osc.frequency.setValueAtTime(554, ctx.currentTime + 0.12);
+            osc.frequency.setValueAtTime(659, ctx.currentTime + 0.24);
+            osc.frequency.setValueAtTime(880, ctx.currentTime + 0.36);
+            gain.gain.setValueAtTime(0.12, ctx.currentTime);
+            gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.55);
+            osc.start(ctx.currentTime); osc.stop(ctx.currentTime + 0.55);
+        } else if (type === 'tick') {
+            osc.type = 'sine'; osc.frequency.setValueAtTime(900, ctx.currentTime);
+            gain.gain.setValueAtTime(0.05, ctx.currentTime);
+            gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.05);
+            osc.start(ctx.currentTime); osc.stop(ctx.currentTime + 0.06);
+        } else if (type === 'timeout') {
+            osc.type = 'square'; osc.frequency.setValueAtTime(200, ctx.currentTime);
+            osc.frequency.setValueAtTime(150, ctx.currentTime + 0.15);
+            gain.gain.setValueAtTime(0.1, ctx.currentTime);
+            gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.35);
+            osc.start(ctx.currentTime); osc.stop(ctx.currentTime + 0.35);
+        }
+    } catch (e) {}
+}
+
+// Timer
+function toggleTimer() {
+    if (!document.getElementById('chkTimer').checked) {
+        stopTimer();
+        document.getElementById('timerDisplay').className = 'timer-display inactive';
+        document.getElementById('timerDisplay').textContent = 'Timer off';
+    } else startTimer();
+}
+function startTimer() {
+    stopTimer();
+    if (!document.getElementById('chkTimer').checked || phase === 'done') return;
+    timerRemaining = parseInt(document.getElementById('timerSeconds').value) || 30;
+    updateTimerDisplay();
+    timerInterval = setInterval(() => {
+        timerRemaining--;
+        if (timerRemaining <= 5 && timerRemaining > 0) playSound('tick');
+        if (timerRemaining <= 0) { stopTimer(); handleTimeout(); }
+        updateTimerDisplay();
+    }, 1000);
+}
+function stopTimer() { if (timerInterval) { clearInterval(timerInterval); timerInterval = null; } }
+function updateTimerDisplay() {
+    const el = document.getElementById('timerDisplay');
+    if (!document.getElementById('chkTimer').checked) {
+        el.className = 'timer-display inactive'; el.textContent = 'Timer off'; return;
+    }
+    el.textContent = `${Math.floor(timerRemaining/60)}:${(timerRemaining%60).toString().padStart(2,'0')}`;
+    el.className = 'timer-display';
+    if (timerRemaining <= 5) el.classList.add('warning');
+}
+function handleTimeout() {
+    playSound('timeout'); showToast('Time expired — random ban applied');
+    const all = [...tanks,...dps,...supports];
+    const blocked = [...team1Bans,...team2Bans,...team1Protects,...team2Protects];
+    const avail = all.filter(h => !blocked.includes(h));
+    if (avail.length) performAction(avail[Math.floor(Math.random()*avail.length)]);
+}
+
+function toggleProtect() { resetDraft(); }
+
+// Core
+function performAction(hero) {
+    history.push({ phase, round, currentTeam, team1Bans:[...team1Bans], team2Bans:[...team2Bans], team1Protects:[...team1Protects], team2Protects:[...team2Protects] });
+    const flashClass = phase === 'protect' ? 'flash-protect' : 'flash-ban';
+    const soundType = phase === 'protect' ? 'protect' : 'ban';
+    if (phase === 'protect') {
+        if (currentTeam === 1) { team1Protects.push(hero); currentTeam = 2; }
+        else { team2Protects.push(hero); phase = 'ban'; currentTeam = 1; }
+    } else {
+        if (currentTeam === 1) { team1Bans.push(hero); currentTeam = 2; }
+        else { team2Bans.push(hero); currentTeam = 1; round++; }
+        if (round > MAX_ROUNDS) phase = 'done';
+    }
+    playSound(phase === 'done' ? 'complete' : soundType);
+    updateDisplay();
+    requestAnimationFrame(() => {
+        document.querySelectorAll('.hero').forEach(h => {
+            if (h.dataset.hero === hero) { h.classList.add(flashClass); setTimeout(() => h.classList.remove(flashClass), 300); }
+        });
+    });
+    if (phase !== 'done') startTimer(); else stopTimer();
+}
+function attemptAction(hero) {
+    if (phase === 'done') return;
+    if ([...team1Bans,...team2Bans,...team1Protects,...team2Protects].includes(hero)) return;
+    performAction(hero);
+}
+function undoAction() {
+    if (!history.length) return;
+    const p = history.pop();
+    phase=p.phase; round=p.round; currentTeam=p.currentTeam;
+    team1Bans=p.team1Bans; team2Bans=p.team2Bans;
+    team1Protects=p.team1Protects; team2Protects=p.team2Protects;
+    updateDisplay();
+    if (phase !== 'done' && document.getElementById('chkTimer').checked) startTimer();
+}
+
+// Render
+function renderRoundTracker() {
+    const t = document.getElementById('roundTracker'); t.innerHTML = '';
+    if (document.getElementById('chkProtect').checked) {
+        const pp = document.createElement('div'); pp.className = 'round-pip'; pp.textContent = '🛡';
+        if (phase === 'protect') pp.classList.add('protect-pip'); else pp.classList.add('done');
+        t.appendChild(pp);
+    }
+    for (let i = 1; i <= MAX_ROUNDS; i++) {
+        const p = document.createElement('div'); p.className = 'round-pip'; p.textContent = 'R'+i;
+        if (phase==='ban'||phase==='done') {
+            if (i<round) p.classList.add('done');
+            else if (i===round && phase!=='done') p.classList.add('current');
+            else if (phase==='done') p.classList.add('done');
+        }
+        t.appendChild(p);
+    }
+}
+function renderTeamEntries(bans, protects, banId, protId) {
+    const bc = document.getElementById(banId), pc = document.getElementById(protId);
+    pc.innerHTML = protects.length ? protects.map(h => `<div class="action-entry is-protect"><span class="entry-tag">Protect</span> ${h}</div>`).join('') : '';
+    bc.innerHTML = bans.length === 0 ? '<li class="empty-msg">No bans yet</li>' : bans.map((h,i) => `<li class="action-entry is-ban"><span class="entry-tag">R${i+1}</span> ${h}</li>`).join('');
+}
+function renderSection(list, elId, role) {
+    const c = document.getElementById(elId); c.innerHTML = '';
+    const banned = new Set([...team1Bans,...team2Bans]);
+    const prot = new Set([...team1Protects,...team2Protects]);
+    const avail = list.filter(h => !banned.has(h)).length;
+    const cnt = document.getElementById(role+'Count');
+    if (cnt) cnt.textContent = `${avail} / ${list.length}`;
+    list.forEach(hero => {
+        const d = document.createElement('div');
+        d.className = `hero ${role}-hero`; d.dataset.hero = hero;
+        const av = document.createElement('span'); av.className = 'avatar'; av.textContent = heroInitials(hero); d.appendChild(av);
+        const nm = document.createElement('span'); nm.textContent = hero; d.appendChild(nm);
+        if (banned.has(hero)) d.classList.add('banned');
+        else if (prot.has(hero)) d.classList.add('protected');
+        d.onclick = () => attemptAction(hero);
+        c.appendChild(d);
+    });
+}
+function renderGraveyard() {
+    const all = []; team1Bans.forEach(h => all.push({hero:h,team:1})); team2Bans.forEach(h => all.push({hero:h,team:2}));
+    document.getElementById('graveCount').textContent = `(${all.length})`;
+    const g = document.getElementById('graveyardGrid');
+    g.innerHTML = all.length ? all.map(b => `<div class="grave-chip"><span class="grave-team ${b.team===1?'t1':'t2'}">T${b.team}</span>${b.hero}</div>`).join('') : '';
+}
+function updateTurnBanner() {
+    const banner = document.getElementById('turnBanner'), display = document.getElementById('turnDisplay');
+    banner.className = 'turn-banner';
+    const t1 = document.getElementById('team1Name').value||'TEAM 1', t2 = document.getElementById('team2Name').value||'TEAM 2';
+    const tn = currentTeam===1?t1:t2, tc = currentTeam===1?'team1-c':'team2-c';
+    if (phase==='protect') { banner.classList.add('protect-phase'); display.innerHTML = `<span class="protect-c">Protect Phase</span> — <span class="${tc}">${tn}</span> shields a hero`; }
+    else if (phase==='done') { banner.classList.add('complete'); display.innerHTML = 'Draft Complete'; }
+    else { banner.classList.add(currentTeam===1?'team1-turn':'team2-turn'); display.innerHTML = `<span class="round-num">Round ${round}</span> — <span class="${tc}">${tn}</span> Ban`; }
+}
+function updateTeamHighlights() {
+    const a = document.getElementById('team1Box'), b = document.getElementById('team2Box');
+    a.classList.remove('active','protect-active'); b.classList.remove('active','protect-active');
+    if (phase==='done') return;
+    if (currentTeam===1) { a.classList.add('active'); if (phase==='protect') a.classList.add('protect-active'); }
+    else { b.classList.add('active'); if (phase==='protect') b.classList.add('protect-active'); }
+}
+function updateDisplay() {
+    renderTeamEntries(team1Bans,team1Protects,'team1Bans','team1Protects');
+    renderTeamEntries(team2Bans,team2Protects,'team2Bans','team2Protects');
+    renderRoundTracker(); updateTurnBanner(); updateTeamHighlights(); renderGraveyard();
+    document.getElementById('undoBtn').disabled = !history.length;
+    document.getElementById('exportBtn').disabled = !team1Bans.length && !team2Bans.length;
+    renderSection(tanks,'tankList','tank'); renderSection(dps,'dpsList','dps'); renderSection(supports,'supportList','support');
+    filterHeroes();
+}
+
+function filterHeroes() {
+    const q = document.getElementById('searchInput').value.toLowerCase().trim();
+    document.querySelectorAll('.hero').forEach(el => { el.classList.toggle('search-hidden', q ? !el.dataset.hero.toLowerCase().includes(q) : false); });
+}
+function toggleGraveyard() {
+    graveyardOpen = !graveyardOpen;
+    document.getElementById('graveyardGrid').classList.toggle('hidden',!graveyardOpen);
+    document.getElementById('graveArrow').classList.toggle('open',graveyardOpen);
+}
+function exportDraft() {
+    const t1 = document.getElementById('team1Name').value||'TEAM 1', t2 = document.getElementById('team2Name').value||'TEAM 2';
+    let l = [`── OVERWATCH DRAFT BAN ──`,'']; 
+    if (team1Protects.length||team2Protects.length) {
+        l.push('🛡 PROTECTS');
+        if (team1Protects.length) l.push(`  ${t1}: ${team1Protects.join(', ')}`);
+        if (team2Protects.length) l.push(`  ${t2}: ${team2Protects.join(', ')}`);
+        l.push('');
+    }
+    l.push('🚫 BANS');
+    for (let i=0;i<Math.max(team1Bans.length,team2Bans.length);i++) l.push(`  Round ${i+1}: ${t1} banned ${team1Bans[i]||'—'}  |  ${t2} banned ${team2Bans[i]||'—'}`);
+    l.push('',`Total banned: ${team1Bans.length+team2Bans.length} heroes`);
+    navigator.clipboard.writeText(l.join('\n')).then(() => showToast('Draft summary copied')).catch(() => showToast('Failed to copy'));
+}
+function showToast(msg) { const el = document.getElementById('toast'); el.textContent = msg; el.classList.add('show'); setTimeout(() => el.classList.remove('show'), 2500); }
+function resetDraft() {
+    stopTimer(); phase = document.getElementById('chkProtect').checked ? 'protect' : 'ban';
+    round=1; currentTeam=1; team1Bans=[]; team2Bans=[]; team1Protects=[]; team2Protects=[]; history=[];
+    document.getElementById('searchInput').value = '';
+    updateDisplay();
+    if (document.getElementById('chkTimer').checked) startTimer();
+    else { document.getElementById('timerDisplay').className = 'timer-display inactive'; document.getElementById('timerDisplay').textContent = 'Timer off'; }
+}
+document.addEventListener('keydown', e => { if (e.key==='z'&&(e.ctrlKey||e.metaKey)) { e.preventDefault(); undoAction(); } });
+updateDisplay();
+</script>
+</body>
+</html>
